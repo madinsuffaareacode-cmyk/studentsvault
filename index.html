@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAMPUSVAULT — Expense-Only Campus Ledger</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#09090b',
+            surface: '#111115',
+            surfaceLight: '#18181f',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(99, 102, 241, 0.14), transparent 55%),
+        radial-gradient(ellipse 70% 45% at 85% 0%, rgba(16, 185, 129, 0.12), transparent 55%);
+      background-attachment: fixed;
+    }
+
+    .glass {
+      background: rgba(17, 17, 21, 0.80);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(24, 24, 31, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .neon-emerald {
+      box-shadow: 0 0 24px -6px rgba(16, 185, 129, 0.35);
+    }
+
+    .neon-rose {
+      box-shadow: 0 0 24px -6px rgba(244, 63, 94, 0.30);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    /* Modal animation */
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-modal {
+      animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Toast animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .animate-toast {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+
+    /* Print Statement Styles */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        background-image: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .glass, .glass-card {
+        background: #ffffff !important;
+        border: 1px solid #d1d5db !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+      }
+      * {
+        color: #111827 !important;
+      }
+      table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+      }
+      th, td {
+        border: 1px solid #e5e7eb !important;
+        padding: 6px 8px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Notifications Container -->
+  <div id="toast-container" class="no-print fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- =========================================================
+       LOGIN VIEW
+  ========================================================== -->
+  <div id="login-view" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md">
+      <!-- Brand Header -->
+      <div class="text-center mb-7">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-indigo-600 shadow-lg shadow-emerald-500/25 mb-4">
+          <i data-lucide="vault" class="w-7 h-7 text-white"></i>
+        </div>
+        <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-zinc-200 to-emerald-300 bg-clip-text text-transparent">
+          CAMPUSVAULT
+        </h1>
+        <p class="text-sm text-zinc-400 mt-1.5 font-medium">
+          Expense-Only Campus Ledger &bull; Managed by <span class="text-emerald-400 font-semibold">Ziyad</span>
+        </p>
+      </div>
+
+      <!-- Login Card -->
+      <div class="glass rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/60">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="font-display text-lg font-bold text-white">Sign in to your Ledger</h2>
+          <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+            Secure Access
+          </span>
+        </div>
+
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label for="login-username" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Username</label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input
+                id="login-username"
+                type="text"
+                required
+                autocomplete="username"
+                placeholder="Enter username"
+                class="w-full pl-10 pr-4 py-3 rounded-xl bg-zinc-900/90 border border-white/10 text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500 transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Password</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input
+                id="login-password"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="Enter password"
+                class="w-full pl-10 pr-11 py-3 rounded-xl bg-zinc-900/90 border border-white/10 text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500 transition"
+              />
+              <button
+                type="button"
+                id="toggle-login-pass"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 p-1"
+                aria-label="Toggle password visibility"
+              >
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="login-error" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-300 flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+            <span id="login-error-text">Invalid username or password.</span>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-bold text-sm tracking-wide shadow-lg shadow-emerald-500/25 transition active:scale-[0.99] flex items-center justify-center gap-2"
+          >
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            Enter Vault
+          </button>
+        </form>
+
+        <!-- Quick Demo Switcher -->
+        <div class="mt-6 pt-5 border-t border-white/10">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-3 text-center">
+            Quick Demo Access (Tap to autofill)
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onclick="fillDemo('ziyad', 'admin')"
+              class="px-3 py-2.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 text-indigo-300 text-xs font-semibold transition flex items-center justify-center gap-1.5"
+            >
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              Ziyad (Admin)
+            </button>
+            <button
+              type="button"
+              onclick="fillDemo('arjun', 'arjun123')"
+              class="px-3 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-xs font-semibold transition flex items-center justify-center gap-1.5"
+            >
+              <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+              Arjun (Student)
+            </button>
+          </div>
+          <p class="text-[11px] text-zinc-500 mt-3 text-center leading-relaxed">
+            Admin: <span class="text-zinc-300 font-mono">ziyad</span> / <span class="text-zinc-300 font-mono">admin</span> &bull;
+            Student: <span class="text-zinc-300 font-mono">arjun</span> / <span class="text-zinc-300 font-mono">arjun123</span>
+          </p>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-zinc-600 mt-6">
+        Only Ziyad can add, edit, or delete student expenses &amp; manage passwords.
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN APP SHELL (ADMIN & STUDENT)
+  ========================================================== -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="no-print sticky top-0 z-40 glass border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <button
+          type="button"
+          id="nav-home-btn"
+          onclick="handleNavHome()"
+          class="flex items-center gap-2.5 group text-left min-w-0"
+        >
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0 group-hover:scale-105 transition">
+            <i data-lucide="vault" class="w-5 h-5 text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-display font-extrabold text-base tracking-tight text-white leading-none">
+              CAMPUS<span class="text-emerald-400">VAULT</span>
+            </div>
+            <div class="text-[11px] text-zinc-400 truncate mt-0.5">
+              Expense-Only Campus Ledger
+            </div>
+          </div>
+        </button>
+
+        <!-- Right Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="role-badge" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full"></span>
+
+          <button
+            type="button"
+            id="admin-settings-btn"
+            onclick="openAdminSettingsModal()"
+            class="hidden px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 text-xs font-semibold transition flex items-center gap-1.5"
+            title="Settings & Backup"
+          >
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span class="hidden md:inline">Settings &amp; Backup</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="logout()"
+            class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 text-xs font-semibold transition flex items-center gap-1.5"
+            title="Sign Out"
+          >
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-16">
+
+      <!-- =====================================================
+           ADMIN DASHBOARD
+      ====================================================== -->
+      <section id="admin-dashboard" class="hidden space-y-6">
+        <!-- Welcome & Primary Actions -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Welcome back, <span class="text-emerald-400">Ziyad</span> 👋
+            </h1>
+            <p class="text-sm text-zinc-400 mt-1">
+              Track every student’s campus expenses &amp; category ledgers in one place.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onclick="openStudentModal()"
+              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center gap-2 active:scale-[0.98]"
+            >
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              + Add Student
+            </button>
+            <button
+              type="button"
+              onclick="exportBackupJSON()"
+              class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 font-semibold text-sm transition flex items-center gap-2"
+            >
+              <i data-lucide="download" class="w-4 h-4 text-indigo-400"></i>
+              Backup JSON
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin KPI Grid -->
+        <div id="admin-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <!-- Search & Department Filter Bar -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="student-search-input"
+              type="text"
+              placeholder="Search student by name, phone, username..."
+              oninput="renderAdminDashboard()"
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/80 border border-white/10 text-white placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            />
+          </div>
+          <div class="flex items-center gap-2">
+            <select
+              id="dept-filter-select"
+              onchange="renderAdminDashboard()"
+              class="px-3.5 py-2.5 rounded-xl bg-zinc-900/80 border border-white/10 text-zinc-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+            >
+              <option value="ALL">All Departments</option>
+            </select>
+            <span id="student-count-pill" class="text-xs font-semibold px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-zinc-300 whitespace-nowrap">
+              0 Students
+            </span>
+          </div>
+        </div>
+
+        <!-- Student Directory Grid -->
+        <div id="student-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- =====================================================
+           INDIVIDUAL STUDENT LEDGER VIEW
+      ====================================================== -->
+      <section id="student-ledger-view" class="hidden space-y-6">
+        <!-- Print-only Statement Header -->
+        <div class="hidden print-only mb-4 pb-3 border-b border-gray-300">
+          <h1 class="text-2xl font-bold">CAMPUSVAULT — Official Student Expense Statement</h1>
+          <p class="text-sm text-gray-600" id="print-meta"></p>
+        </div>
+
+        <!-- Top Action Bar -->
+        <div class="no-print flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <button
+              type="button"
+              id="back-to-admin-btn"
+              onclick="showAdminDashboard()"
+              class="hidden px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 text-xs font-semibold transition flex items-center gap-1.5"
+            >
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              All Students
+            </button>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+              <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
+              Verified by Ziyad
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="window.print()"
+              class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 text-xs font-semibold transition flex items-center gap-1.5"
+            >
+              <i data-lucide="printer" class="w-4 h-4 text-amber-400"></i>
+              Print / Save PDF
+            </button>
+
+            <button
+              type="button"
+              id="ledger-edit-student-btn"
+              onclick="editCurrentStudent()"
+              class="hidden px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-semibold transition flex items-center gap-1.5"
+            >
+              <i data-lucide="user-cog" class="w-4 h-4"></i>
+              Edit Profile / Pass
+            </button>
+
+            <button
+              type="button"
+              id="add-expense-btn"
+              onclick="openExpenseModal()"
+              class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-bold text-xs shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5 active:scale-[0.98]"
+            >
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              + Add Expense
+            </button>
+          </div>
+        </div>
+
+        <!-- Student Profile & KPI Header Card -->
+        <div id="student-profile-card" class="glass rounded-3xl p-5 sm:p-6 shadow-xl"></div>
+
+        <!-- Separate Category Ledger Tabs -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="layers" class="w-5 h-5 text-indigo-400"></i>
+              Separate Category Ledgers
+            </h2>
+            <span class="text-xs text-zinc-400">Tap any category to filter account</span>
+          </div>
+          <div id="category-ledger-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+        </div>
+
+        <!-- Analytics Chart + Selected Category Summary -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="glass-card rounded-2xl p-5 lg:col-span-2 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-display text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-400"></i>
+                Expense Breakdown by Category
+              </h3>
+              <span class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Live Chart</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center flex-1">
+              <div class="relative h-56 flex items-center justify-center">
+                <canvas id="expense-chart"></canvas>
+                <div id="chart-empty-state" class="hidden text-center text-zinc-500 text-xs">
+                  No expenses logged yet.
+                </div>
+              </div>
+              <div id="chart-legend" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <div id="active-category-summary" class="glass-card rounded-2xl p-5 flex flex-col justify-between"></div>
+        </div>
+
+        <!-- Expense Ledger Table -->
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i>
+                Expense Ledger
+                <span id="ledger-active-cat-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">All</span>
+              </h3>
+              <p class="text-xs text-zinc-400 mt-0.5" id="ledger-row-count">Showing 0 expenses</p>
+            </div>
+
+            <!-- Search & Date Range Filters -->
+            <div class="no-print flex flex-wrap items-center gap-2">
+              <div class="relative flex-1 sm:flex-none">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input
+                  id="exp-search-input"
+                  type="text"
+                  placeholder="Search description..."
+                  oninput="renderExpenseTable()"
+                  class="w-full sm:w-44 pl-8 pr-3 py-2 rounded-xl bg-zinc-900/90 border border-white/10 text-white placeholder-zinc-500 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                />
+              </div>
+              <input
+                id="exp-date-from"
+                type="date"
+                onchange="renderExpenseTable()"
+                class="px-2.5 py-2 rounded-xl bg-zinc-900/90 border border-white/10 text-zinc-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                title="From Date"
+              />
+              <span class="text-zinc-500 text-xs">to</span>
+              <input
+                id="exp-date-to"
+                type="date"
+                onchange="renderExpenseTable()"
+                class="px-2.5 py-2 rounded-xl bg-zinc-900/90 border border-white/10 text-zinc-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                title="To Date"
+              />
+              <button
+                type="button"
+                onclick="clearLedgerFilters()"
+                class="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 text-xs font-medium"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/10 bg-zinc-900/50 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <th class="px-4 py-3 whitespace-nowrap">Date</th>
+                  <th class="px-4 py-3 whitespace-nowrap">Category</th>
+                  <th class="px-4 py-3">Description</th>
+                  <th class="px-4 py-3 text-right whitespace-nowrap">Amount (₹)</th>
+                  <th id="exp-actions-header" class="no-print px-4 py-3 text-center whitespace-nowrap hidden">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="expense-table-body" class="divide-y divide-white/5 text-sm"></tbody>
+            </table>
+          </div>
+          <div id="exp-empty-state" class="hidden py-12 text-center">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white/5 text-zinc-500 mb-3">
+              <i data-lucide="inbox" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-zinc-300">No expenses match this view</p>
+            <p class="text-xs text-zinc-500 mt-1">Try changing your category or date filter.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       MODAL: ADD / EDIT STUDENT (ADMIN ONLY)
+  ========================================================== -->
+  <div id="student-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass animate-modal rounded-3xl w-full max-w-lg my-auto shadow-2xl border border-white/15 overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <h3 id="student-modal-title" class="font-display text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-5 h-5 text-emerald-400"></i>
+          Add New Student
+        </h3>
+        <button type="button" onclick="closeModal('student-modal')" class="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="student-form" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="sf-id" />
+
+        <!-- Photo Upload / URL Preview -->
+        <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-zinc-900/70 border border-white/10">
+          <div id="sf-photo-preview" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-white font-display font-bold text-xl overflow-hidden shrink-0">
+            ?
+          </div>
+          <div class="flex-1 min-w-0 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition inline-flex items-center gap-1.5">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                Upload Photo
+                <input id="sf-photo-file" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+              </label>
+              <button type="button" onclick="clearStudentPhoto()" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 text-xs font-medium">
+                Remove
+              </button>
+            </div>
+            <input
+              id="sf-photo-url"
+              type="text"
+              placeholder="Or paste image URL..."
+              oninput="previewPhotoUrl(this.value)"
+              class="w-full px-3 py-1.5 rounded-lg bg-zinc-950/80 border border-white/10 text-white placeholder-zinc-500 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="sf-name" class="block text-xs font-semibold text-zinc-400 mb-1">Full Name *</label>
+            <input id="sf-name" type="text" required placeholder="e.g. Arjun K" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+          </div>
+          <div>
+            <label for="sf-dept" class="block text-xs font-semibold text-zinc-400 mb-1">Department *</label>
+            <input id="sf-dept" type="text" required list="dept-suggestions" placeholder="e.g. B.Com, BCA" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+            <datalist id="dept-suggestions">
+              <option value="B.Com"></option>
+              <option value="BBA"></option>
+              <option value="BCA"></option>
+              <option value="B.Sc CS"></option>
+              <option value="BA English"></option>
+              <option value="M.Com"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="sf-phone" class="block text-xs font-semibold text-zinc-400 mb-1">Phone Number *</label>
+            <input id="sf-phone" type="tel" required placeholder="+91 98765 43210" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+          </div>
+          <div>
+            <label for="sf-address" class="block text-xs font-semibold text-zinc-400 mb-1">Address / Hostel</label>
+            <input id="sf-address" type="text" placeholder="Kozhikode / Room 204" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+          </div>
+        </div>
+
+        <!-- Student Credentials (Controlled only by Ziyad) -->
+        <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 space-y-3">
+          <div class="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+            Student Login Credentials (Admin Controlled)
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="sf-username" class="block text-[11px] font-semibold text-zinc-400 mb-1">Username *</label>
+              <input id="sf-username" type="text" required placeholder="e.g. arjun" class="w-full px-3 py-2 rounded-xl bg-zinc-950/90 border border-white/10 text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+            </div>
+            <div>
+              <label for="sf-password" class="block text-[11px] font-semibold text-zinc-400 mb-1">Password *</label>
+              <input id="sf-password" type="text" required placeholder="Set password" class="w-full px-3 py-2 rounded-xl bg-zinc-950/90 border border-white/10 text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('student-modal')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 text-sm font-semibold">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-bold text-sm shadow-lg shadow-emerald-500/20">
+            Save Student
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: ADD / EDIT EXPENSE (ADMIN ONLY)
+  ========================================================== -->
+  <div id="expense-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass animate-modal rounded-3xl w-full max-w-md shadow-2xl border border-white/15 overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <h3 id="expense-modal-title" class="font-display text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-400"></i>
+          Add Expense
+        </h3>
+        <button type="button" onclick="closeModal('expense-modal')" class="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="expense-form" class="p-6 space-y-4">
+        <input type="hidden" id="ef-id" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="ef-amount" class="block text-xs font-semibold text-zinc-400 mb-1">Amount (₹) *</label>
+            <input id="ef-amount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+          </div>
+          <div>
+            <label for="ef-date" class="block text-xs font-semibold text-zinc-400 mb-1">Date *</label>
+            <input id="ef-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+          </div>
+        </div>
+
+        <div>
+          <label for="ef-category" class="block text-xs font-semibold text-zinc-400 mb-1">Category *</label>
+          <select id="ef-category" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"></select>
+        </div>
+
+        <div>
+          <label for="ef-note" class="block text-xs font-semibold text-zinc-400 mb-1">Description *</label>
+          <input id="ef-note" type="text" required placeholder="e.g. Canteen lunch, Bus ticket..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('expense-modal')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 text-sm font-semibold">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-zinc-950 font-bold text-sm shadow-lg shadow-emerald-500/20">
+            Save Expense
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: ADMIN SETTINGS & BACKUP
+  ========================================================== -->
+  <div id="admin-settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass animate-modal rounded-3xl w-full max-w-md my-auto shadow-2xl border border-white/15 overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <h3 class="font-display text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-indigo-400"></i>
+          Settings &amp; Backup
+        </h3>
+        <button type="button" onclick="closeModal('admin-settings-modal')" class="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Change Admin Credentials -->
+        <form id="admin-creds-form" class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
+            <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+            Ziyad’s Admin Credentials
+          </h4>
+          <div>
+            <label for="as-username" class="block text-xs text-zinc-400 mb-1">Admin Username</label>
+            <input id="as-username" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div>
+            <label for="as-password" class="block text-xs text-zinc-400 mb-1">Admin Password</label>
+            <input id="as-password" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm transition">
+            Update Admin Password
+          </button>
+        </form>
+
+        <!-- Data Backup & Restore -->
+        <div class="pt-4 border-t border-white/10 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+            Data Backup (PC &harr; Phone)
+          </h4>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Export a JSON file to back up all students and expenses, or import a saved backup file anytime.
+          </p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="exportBackupJSON()" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              Export JSON
+            </button>
+            <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              Import JSON
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Reset Demo Data -->
+        <div class="pt-4 border-t border-white/10">
+          <button type="button" onclick="resetToDemoData()" class="w-full py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Reset App to Demo Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: CUSTOM CONFIRM DIALOG
+  ========================================================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass animate-modal rounded-2xl w-full max-w-sm p-6 border border-white/15 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 id="confirm-title" class="font-display font-bold text-white text-base">Are you sure?</h4>
+          <p id="confirm-message" class="text-xs text-zinc-400 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 mt-6">
+        <button type="button" onclick="closeConfirm(false)" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 text-xs font-semibold">
+          Cancel
+        </button>
+        <button type="button" id="confirm-ok-btn" onclick="closeConfirm(true)" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION JAVASCRIPT (CLEAN & EXPENSE-ONLY)
+  ========================================================== -->
+  <script>
+    const STORAGE_KEY = 'campusvault_expense_only_v2';
+
+    const CATEGORIES = [
+      { id: 'Food', label: 'Food', icon: 'utensils', color: '#10b981', bg: 'rgba(16,185,129,0.15)', border: 'rgba(16,185,129,0.35)' },
+      { id: 'Travel', label: 'Travel', icon: 'bus', color: '#6366f1', bg: 'rgba(99,102,241,0.15)', border: 'rgba(99,102,241,0.35)' },
+      { id: 'Hostel / Rent', label: 'Hostel / Rent', icon: 'home', color: '#f59e0b', bg: 'rgba(245,158,11,0.15)', border: 'rgba(245,158,11,0.35)' },
+      { id: 'Books / Study', label: 'Books / Study', icon: 'book-open', color: '#38bdf8', bg: 'rgba(56,189,248,0.15)', border: 'rgba(56,189,248,0.35)' },
+      { id: 'Recharge / Internet', label: 'Recharge / Internet', icon: 'wifi', color: '#a855f7', bg: 'rgba(168,85,247,0.15)', border: 'rgba(168,85,247,0.35)' },
+      { id: 'Medical', label: 'Medical', icon: 'heart-pulse', color: '#f43f5e', bg: 'rgba(244,63,94,0.15)', border: 'rgba(244,63,94,0.35)' },
+      { id: 'Shopping', label: 'Shopping', icon: 'shopping-bag', color: '#ec4899', bg: 'rgba(236,72,153,0.15)', border: 'rgba(236,72,153,0.35)' },
+      { id: 'Others', label: 'Others', icon: 'more-horizontal', color: '#94a3b8', bg: 'rgba(148,163,184,0.15)', border: 'rgba(148,163,184,0.35)' },
+    ];
+
+    const CAT_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+
+    function getDefaultData() {
+      return {
+        admin: {
+          username: 'ziyad',
+          password: 'admin',
+        },
+        students: [
+          {
+            id: 'stu_arjun',
+            name: 'Arjun K',
+            dept: 'BCA',
+            phone: '+91 98470 11223',
+            address: 'Men’s Hostel, Room 204',
+            username: 'arjun',
+            password: 'arjun123',
+            photo: '',
+          },
+          {
+            id: 'stu_nabeel',
+            name: 'Muhammed Nabeel',
+            dept: 'B.Com',
+            phone: '+91 97451 88990',
+            address: 'Nadakkavu, Kozhikode',
+            username: 'nabeel',
+            password: 'nabeel123',
+            photo: '',
+          },
+          {
+            id: 'stu_ahammad',
+            name: 'Ahammad R',
+            dept: 'BBA',
+            phone: '+91 94462 33445',
+            address: 'Green Park PG, Mavoor Rd',
+            username: 'ahammad',
+            password: 'ahammad123',
+            photo: '',
+          },
+        ],
+        expenses: [
+          { id: 'exp_1', studentId: 'stu_arjun', category: 'Hostel / Rent', amount: 3000, date: '2026-12-02', note: 'Hostel room rent (December)' },
+          { id: 'exp_2', studentId: 'stu_arjun', category: 'Food', amount: 450, date: '2026-12-05', note: 'Canteen lunch & snacks' },
+          { id: 'exp_3', studentId: 'stu_arjun', category: 'Travel', amount: 220, date: '2026-12-08', note: 'Bus pass & auto fare' },
+          { id: 'exp_4', studentId: 'stu_arjun', category: 'Recharge / Internet', amount: 299, date: '2026-12-10', note: 'Jio 5G monthly recharge' },
+          { id: 'exp_5', studentId: 'stu_arjun', category: 'Books / Study', amount: 680, date: '2026-12-14', note: 'Java programming lab manual' },
+          { id: 'exp_6', studentId: 'stu_arjun', category: 'Food', amount: 380, date: '2026-12-19', note: 'Friends biryani treat' },
+
+          { id: 'exp_7', studentId: 'stu_nabeel', category: 'Food', amount: 1650, date: '2026-12-04', note: 'Mess bill & evening tea' },
+          { id: 'exp_8', studentId: 'stu_nabeel', category: 'Travel', amount: 950, date: '2026-12-09', note: 'Train ticket home & back' },
+          { id: 'exp_9', studentId: 'stu_nabeel', category: 'Shopping', amount: 1200, date: '2026-12-15', note: 'Winter hoodie & socks' },
+          { id: 'exp_10', studentId: 'stu_nabeel', category: 'Medical', amount: 350, date: '2026-12-20', note: 'Pharmacy fever medicine' },
+
+          { id: 'exp_11', studentId: 'stu_ahammad', category: 'Hostel / Rent', amount: 2500, date: '2026-12-04', note: 'PG sharing rent' },
+          { id: 'exp_12', studentId: 'stu_ahammad', category: 'Books / Study', amount: 540, date: '2026-12-11', note: 'Accounting textbook & notes' },
+          { id: 'exp_13', studentId: 'stu_ahammad', category: 'Food', amount: 720, date: '2026-12-18', note: 'Shawarma & canteen meals' },
+          { id: 'exp_14', studentId: 'stu_ahammad', category: 'Others', amount: 300, date: '2026-12-22', note: 'College fest registration' },
+        ],
+      };
+    }
+
+    // Global State
+    let appData = loadData();
+    let currentSession = null;
+    let activeStudentId = null;
+    let activeCategory = 'ALL';
+    let expenseChartInstance = null;
+    let tempStudentPhotoData = '';
+    let confirmResolver = null;
+
+    // Safe DOM helpers
+    function safeIcons() {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (e) {
+        // Ignore icon errors silently
+      }
+    }
+
+    function setText(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    function setHTML(id, html) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const def = getDefaultData();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+          return def;
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.admin || !Array.isArray(parsed.students)) {
+          throw new Error('Invalid structure');
+        }
+        // Gracefully migrate if an old backup used "transactions"
+        if (!Array.isArray(parsed.expenses)) {
+          parsed.expenses = Array.isArray(parsed.transactions)
+            ? parsed.transactions.filter((t) => t && t.type !== 'deposit')
+            : [];
+        }
+        return parsed;
+      } catch (e) {
+        const def = getDefaultData();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+        return def;
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        showToast('Storage full! Try using smaller student photos or export backup.', 'error');
+      }
+    }
+
+    function formatINR(num) {
+      const n = Number(num) || 0;
+      return '₹' + Math.abs(n).toLocaleString('en-IN', {
+        minimumFractionDigits: n % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2,
+      });
+    }
+
+    function getInitials(name) {
+      if (!name) return '?';
+      return name.trim().split(/\s+/).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderAvatar(student, sizeClass = 'w-16 h-16', textClass = 'text-base') {
+      if (student && student.photo) {
+        return `<img src="${escapeHtml(student.photo)}" alt="${escapeHtml(student.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="${sizeClass} rounded-4x2 object-cover border border-white/10 shrink-0" /><div style="display:none;" class="${sizeClass} rounded-4x2 bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-500 items-center justify-center text-white font-display font-bold ${textClass} shrink-0">${escapeHtml(getInitials(student.name))}</div>`;
+      }
+      return `<div class="${sizeClass} rounded-4x2 bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-500 flex items-center justify-center text-white font-display font-bold ${textClass} shrink-0 shadow-inner">${escapeHtml(getInitials(student ? student.name : '?'))}</div>`;
+    }
+
+    function getStudentStats(studentId) {
+      const list = appData.expenses.filter((e) => e.studentId === studentId);
+      let total = 0;
+      const byCategory = {};
+      CATEGORIES.forEach((c) => {
+        byCategory[c.id] = { total: 0, count: 0 };
+      });
+
+      list.forEach((e) => {
+        const amt = Number(e.amount) || 0;
+        total += amt;
+        const key = byCategory[e.category] ? e.category : 'Others';
+        byCategory[key].total += amt;
+        byCategory[key].count += 1;
+      });
+
+      const topEntry = Object.entries(byCategory).sort((a, b) => b[1].total - a[1].total)[0];
+      const topCategory = topEntry && topEntry[1].total > 0 ? topEntry[0] : 'None';
+
+      return { total, count: list.length, byCategory, topCategory };
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-500/20 border-rose-500/40 text-rose-200',
+        info: 'bg-indigo-500/20 border-indigo-500/40 text-indigo-200',
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        info: 'info',
+      };
+      const el = document.createElement('div');
+      el.className = `animate-toast pointer-events-auto glass rounded-2xl border px-4 py-3 text-xs font-semibold flex items-center gap-2.5 shadow-xl ${colors[type] || colors.info}`;
+      el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      safeIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3000);
+    }
+
+    function askConfirm(title, message, okText = 'Delete') {
+      setText('confirm-title', title);
+      setText('confirm-message', message);
+      setText('confirm-ok-btn', okText);
+      openModal('confirm-modal');
+      return new Promise((resolve) => {
+        confirmResolver = resolve;
+      });
+    }
+
+    function closeConfirm(result) {
+      closeModal('confirm-modal');
+      if (confirmResolver) {
+        confirmResolver(result);
+        confirmResolver = null;
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+      safeIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    // =========================================================
+    // AUTHENTICATION
+    // =========================================================
+    function fillDemo(username, password) {
+      document.getElementById('login-username').value = username;
+      document.getElementById('login-password').value = password;
+      document.getElementById('login-error').classList.add('hidden');
+    }
+
+    document.getElementById('toggle-login-pass').addEventListener('click', () => {
+      const inp = document.getElementById('login-password');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      setHTML('toggle-login-pass', `<i data-lucide="${isPass ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`);
+      safeIcons();
+    });
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errBox = document.getElementById('login-error');
+
+      if (username.toLowerCase() === appData.admin.username.toLowerCase() && password === appData.admin.password) {
+        currentSession = { role: 'admin' };
+        errBox.classList.add('hidden');
+        enterApp();
+        showToast('Welcome back, Ziyad!', 'success');
+        return;
+      }
+
+      const student = appData.students.find(
+        (s) => s.username.toLowerCase() === username.toLowerCase() && s.password === password
+      );
+      if (student) {
+        currentSession = { role: 'student', studentId: student.id };
+        errBox.classList.add('hidden');
+        enterApp();
+        showToast(`Logged in as ${student.name}`, 'info');
+        return;
+      }
+
+      setText('login-error-text', 'Invalid username or password. Please check with Ziyad.');
+      errBox.classList.remove('hidden');
+    });
+
+    function enterApp() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+
+      const roleBadge = document.getElementById('role-badge');
+      const adminSettingsBtn = document.getElementById('admin-settings-btn');
+
+      if (currentSession.role === 'admin') {
+        roleBadge.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
+        roleBadge.innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Ziyad (Admin)`;
+        adminSettingsBtn.classList.remove('hidden');
+        showAdminDashboard();
+      } else {
+        const stu = appData.students.find((s) => s.id === currentSession.studentId);
+        roleBadge.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        roleBadge.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i> Read-Only • ${escapeHtml(stu ? stu.name : 'Student')}`;
+        adminSettingsBtn.classList.add('hidden');
+        openStudentLedger(currentSession.studentId);
+      }
+      safeIcons();
+    }
+
+    function logout() {
+      currentSession = null;
+      activeStudentId = null;
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+      safeIcons();
+    }
+
+    function handleNavHome() {
+      if (currentSession && currentSession.role === 'admin') {
+        showAdminDashboard();
+      }
+    }
+
+    // =========================================================
+    // ADMIN DASHBOARD
+    // =========================================================
+    function showAdminDashboard() {
+      activeStudentId = null;
+      document.getElementById('student-ledger-view').classList.add('hidden');
+      document.getElementById('admin-dashboard').classList.remove('hidden');
+      populateDeptFilter();
+      renderAdminDashboard();
+      safeIcons();
+    }
+
+    function populateDeptFilter() {
+      const sel = document.getElementById('dept-filter-select');
+      if (!sel) return;
+      const current = sel.value || 'ALL';
+      const depts = [...new Set(appData.students.map((s) => s.dept).filter(Boolean))].sort();
+      sel.innerHTML = `<option value="ALL">All Departments</option>` +
+        depts.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      sel.value = depts.includes(current) ? current : 'ALL';
+    }
+
+    function renderAdminDashboard() {
+      let totalExpenses = 0;
+      const catTotals = {};
+      appData.expenses.forEach((e) => {
+        const amt = Number(e.amount) || 0;
+        totalExpenses += amt;
+        const key = CAT_MAP[e.category] ? e.category : 'Others';
+        catTotals[key] = (catTotals[key] || 0) + amt;
+      });
+      const topCatEntry = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+      const topCatLabel = topCatEntry ? topCatEntry[0] : 'None';
+      const topCatAmt = topCatEntry ? topCatEntry[1] : 0;
+
+      setHTML('admin-kpis', `
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Students</span>
+            <div class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+              <i data-lucide="users" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="font-display text-2xl sm:text-3xl font-extrabold text-white">${appData.students.length}</div>
+          <div class="text-xs text-zinc-400 mt-1">Active student ledgers</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 neon-rose">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Expenses</span>
+            <div class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
+              <i data-lucide="trending-down" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="font-display text-2xl sm:text-3xl font-extrabold text-rose-300">${formatINR(totalExpenses)}</div>
+          <div class="text-xs text-zinc-400 mt-1">Combined campus spending</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 neon-emerald">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Entries</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="receipt" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="font-display text-2xl sm:text-3xl font-extrabold text-white">${appData.expenses.length}</div>
+          <div class="text-xs text-zinc-400 mt-1">Recorded expense items</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Top Category</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <i data-lucide="flame" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="font-display text-xl sm:text-2xl font-extrabold text-amber-300 truncate">${escapeHtml(topCatLabel)}</div>
+          <div class="text-xs text-zinc-400 mt-1">${formatINR(topCatAmt)} spent</div>
+        </div>
+      `);
+
+      const q = (document.getElementById('student-search-input').value || '').toLowerCase().trim();
+      const dept = document.getElementById('dept-filter-select').value;
+
+      const filtered = appData.students.filter((s) => {
+        const matchDept = dept === 'ALL' || s.dept === dept;
+        const matchQ =
+          !q ||
+          s.name.toLowerCase().includes(q) ||
+          (s.phone || '').toLowerCase().includes(q) ||
+          s.username.toLowerCase().includes(q) ||
+          (s.dept || '').toLowerCase().includes(q);
+        return matchDept && matchQ;
+      });
+
+      setText('student-count-pill', `${filtered.length} Student${filtered.length === 1 ? '' : 's'}`);
+
+      const grid = document.getElementById('student-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="md:col-span-2 xl:col-span-3 glass-card rounded-3xl py-14 text-center">
+            <i data-lucide="user-x" class="w-10 h-10 text-zinc-600 mx-auto mb-3"></i>
+            <p class="text-sm font-semibold text-zinc-300">No students found</p>
+            <p class="text-xs text-zinc-500 mt-1">Try a different search or click "+ Add Student".</p>
+          </div>
+        `;
+        safeIcons();
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((s) => {
+          const stats = getStudentStats(s.id);
+          return `
+            <div class="glass-card rounded-3xl p-5 flex flex-col justify-between group hover:-translate-y-0.5">
+              <div>
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3.5 min-w-0 cursor-pointer" onclick="openStudentLedger('${s.id}')">
+                    ${renderAvatar(s, 'w-14 h-14', 'text-lg')}
+                    <div class="min-w-0">
+                      <h3 class="font-display text-lg font-bold text-white truncate group-hover:text-emerald-300 transition">${escapeHtml(s.name)}</h3>
+                      <span class="inline-block mt-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+                        ${escapeHtml(s.dept || 'General')}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-4 grid grid-cols-2 gap-2 text-xs text-zinc-400">
+                  <div class="flex items-center gap-1.5 truncate">
+                    <i data-lucide="phone" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+                    <span class="truncate">${escapeHtml(s.phone || '—')}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 truncate">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
+                    <span class="font-mono text-zinc-300 truncate">@${escapeHtml(s.username)}</span>
+                  </div>
+                </div>
+
+                <div class="mt-4 p-3.5 rounded-2xl bg-zinc-900/80 border border-white/5 flex items-center justify-between">
+                  <div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Total Expenses</div>
+                    <div class="font-display text-xl font-extrabold text-rose-400 mt-0.5">${formatINR(stats.total)}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Entries</div>
+                    <div class="text-sm font-bold text-zinc-200 mt-0.5">${stats.count}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="openStudentLedger('${s.id}')"
+                  class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition flex items-center justify-center gap-1.5"
+                >
+                  <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                  Open Ledger
+                </button>
+                <button
+                  type="button"
+                  onclick="openStudentModal('${s.id}')"
+                  class="p-2.5 rounded-xl bg-white/5 hover:bg-indigo-500/20 border border-white/10 hover:border-indigo-500/30 text-zinc-300 hover:text-indigo-300 transition"
+                  title="Edit Profile & Password"
+                >
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteStudent('${s.id}')"
+                  class="p-2.5 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/10 hover:border-rose-500/30 text-zinc-300 hover:text-rose-300 transition"
+                  title="Delete Student"
+                >
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      safeIcons();
+    }
+
+    // =========================================================
+    // STUDENT CRUD (ADMIN ONLY)
+    // =========================================================
+    function openStudentModal(studentId = null) {
+      tempStudentPhotoData = '';
+      document.getElementById('sf-photo-file').value = '';
+      document.getElementById('sf-photo-url').value = '';
+
+      if (studentId) {
+        const s = appData.students.find((x) => x.id === studentId);
+        if (!s) return;
+        setHTML('student-modal-title', `<i data-lucide="user-cog" class="w-5 h-5 text-indigo-400"></i> Edit Student Profile`);
+        document.getElementById('sf-id').value = s.id;
+        document.getElementById('sf-name').value = s.name || '';
+        document.getElementById('sf-dept').value = s.dept || '';
+        document.getElementById('sf-phone').value = s.phone || '';
+        document.getElementById('sf-address').value = s.address || '';
+        document.getElementById('sf-username').value = s.username || '';
+        document.getElementById('sf-password').value = s.password || '';
+        tempStudentPhotoData = s.photo || '';
+        if (s.photo && !s.photo.startsWith('data:')) {
+          document.getElementById('sf-photo-url').value = s.photo;
+        }
+        updatePhotoPreview(tempStudentPhotoData, s.name);
+      } else {
+        setHTML('student-modal-title', `<i data-lucide="user-plus" class="w-5 h-5 text-emerald-400"></i> Add New Student`);
+        document.getElementById('student-form').reset();
+        document.getElementById('sf-id').value = '';
+        updatePhotoPreview('', '?');
+      }
+      openModal('student-modal');
+    }
+
+    function editCurrentStudent() {
+      if (activeStudentId) openStudentModal(activeStudentId);
+    }
+
+    function updatePhotoPreview(src, fallbackName = '?') {
+      const box = document.getElementById('sf-photo-preview');
+      if (!box) return;
+      if (src) {
+        box.innerHTML = `<img src="${escapeHtml(src)}" class="w-full h-full object-cover" onerror="this.parentElement.textContent='${escapeHtml(getInitials(fallbackName))}'" />`;
+      } else {
+        box.textContent = getInitials(fallbackName);
+      }
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        tempStudentPhotoData = reader.result;
+        document.getElementById('sf-photo-url').value = '';
+        updatePhotoPreview(tempStudentPhotoData, document.getElementById('sf-name').value || '?');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewPhotoUrl(url) {
+      tempStudentPhotoData = url.trim();
+      updatePhotoPreview(tempStudentPhotoData, document.getElementById('sf-name').value || '?');
+    }
+
+    function clearStudentPhoto() {
+      tempStudentPhotoData = '';
+      document.getElementById('sf-photo-file').value = '';
+      document.getElementById('sf-photo-url').value = '';
+      updatePhotoPreview('', document.getElementById('sf-name').value || '?');
+    }
+
+    document.getElementById('student-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('sf-id').value;
+      const name = document.getElementById('sf-name').value.trim();
+      const dept = document.getElementById('sf-dept').value.trim();
+      const phone = document.getElementById('sf-phone').value.trim();
+      const address = document.getElementById('sf-address').value.trim();
+      const username = document.getElementById('sf-username').value.trim();
+      const password = document.getElementById('sf-password').value;
+
+      if (username.toLowerCase() === appData.admin.username.toLowerCase()) {
+        showToast('That username is reserved for Admin (Ziyad).', 'error');
+        return;
+      }
+
+      const duplicate = appData.students.find(
+        (s) => s.username.toLowerCase() === username.toLowerCase() && s.id !== id
+      );
+      if (duplicate) {
+        showToast('Username already taken by another student.', 'error');
+        return;
+      }
+
+      if (id) {
+        const idx = appData.students.findIndex((s) => s.id === id);
+        if (idx !== -1) {
+          appData.students[idx] = {
+            ...appData.students[idx],
+            name, dept, phone, address, username, password,
+            photo: tempStudentPhotoData,
+          };
+        }
+        showToast(`Updated ${name}’s profile & credentials!`, 'success');
+      } else {
+        appData.students.push({
+          id: 'stu_' + Date.now(),
+          name, dept, phone, address, username, password,
+          photo: tempStudentPhotoData,
+        });
+        showToast(`Added student ${name}!`, 'success');
+      }
+
+      saveData();
+      closeModal('student-modal');
+      populateDeptFilter();
+
+      if (activeStudentId) {
+        renderStudentLedger();
+      } else {
+        renderAdminDashboard();
+      }
+    });
+
+    async function deleteStudent(studentId) {
+      const s = appData.students.find((x) => x.id === studentId);
+      if (!s) return;
+      const ok = await askConfirm(
+        `Delete ${s.name}?`,
+        'This will permanently delete this student’s profile and all of their recorded expenses.',
+        'Delete Student'
+      );
+      if (!ok) return;
+
+      appData.students = appData.students.filter((x) => x.id !== studentId);
+      appData.expenses = appData.expenses.filter((e) => e.studentId !== studentId);
+      saveData();
+      showToast(`Deleted ${s.name}.`, 'info');
+      showAdminDashboard();
+    }
+
+    // =========================================================
+    // INDIVIDUAL STUDENT LEDGER VIEW
+    // =========================================================
+    function openStudentLedger(studentId) {
+      const student = appData.students.find((s) => s.id === studentId);
+      if (!student) return;
+
+      activeStudentId = studentId;
+      activeCategory = 'ALL';
+
+      document.getElementById('admin-dashboard').classList.add('hidden');
+      document.getElementById('student-ledger-view').classList.remove('hidden');
+
+      const isAdmin = currentSession.role === 'admin';
+      document.getElementById('back-to-admin-btn').classList.toggle('hidden', !isAdmin);
+      document.getElementById('add-expense-btn').classList.toggle('hidden', !isAdmin);
+      document.getElementById('ledger-edit-student-btn').classList.toggle('hidden', !isAdmin);
+      document.getElementById('exp-actions-header').classList.toggle('hidden', !isAdmin);
+
+      clearLedgerFilters(false);
+      renderStudentLedger();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderStudentLedger() {
+      const student = appData.students.find((s) => s.id === activeStudentId);
+      if (!student) return;
+
+      const stats = getStudentStats(student.id);
+
+      setText(
+        'print-meta',
+        `Student: ${student.name} (${student.dept}) • Generated on ${new Date().toLocaleDateString('en-IN')} • Managed by Ziyad`
+      );
+
+      setHTML('student-profile-card', `
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="flex items-center gap-4 sm:gap-5 min-w-0">
+            ${renderAvatar(student, 'w-16 h-16 sm:w-20 sm:h-20', 'text-2xl')}
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight truncate">
+                  ${escapeHtml(student.name)}
+                </h1>
+                <span class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                  ${escapeHtml(student.dept || 'General')}
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2 text-xs sm:text-sm text-zinc-400">
+                <span class="inline-flex items-center gap-1.5">
+                  <i data-lucide="phone" class="w-3.5 h-3.5 text-emerald-400"></i>
+                  ${escapeHtml(student.phone || '—')}
+                </span>
+                ${student.address ? `
+                  <span class="inline-flex items-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-400"></i>
+                    ${escapeHtml(student.address)}
+                  </span>
+                ` : ''}
+                <span class="inline-flex items-center gap-1.5 font-mono text-zinc-300 bg-white/5 px-2 py-0.5 rounded-lg border border-white/10 text-xs">
+                  <i data-lucide="user" class="w-3 h-3 text-indigo-400"></i>
+                  @${escapeHtml(student.username)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
+            <div class="rounded-2xl px-4 py-3 text-center border bg-rose-500/15 border-rose-500/40">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-rose-300">Total Expenses</div>
+              <div class="font-display text-base sm:text-xl font-extrabold text-rose-400 mt-0.5">${formatINR(stats.total)}</div>
+            </div>
+            <div class="rounded-2xl bg-zinc-900/80 border border-white/10 px-4 py-3 text-center">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Entries</div>
+              <div class="font-display text-base sm:text-xl font-bold text-white mt-0.5">${stats.count}</div>
+            </div>
+            <div class="rounded-2xl bg-zinc-900/80 border border-white/10 px-4 py-3 text-center">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Top Category</div>
+              <div class="font-display text-sm sm:text-base font-bold text-amber-300 mt-0.5 truncate max-w-[110px] mx-auto">${escapeHtml(stats.topCategory)}</div>
+            </div>
+          </div>
+        </div>
+      `);
+
+      renderCategoryCards(stats);
+      renderExpenseChart(stats);
+      renderActiveCategorySummary(stats);
+      renderExpenseTable();
+      safeIcons();
+    }
+
+    function selectCategory(catId) {
+      activeCategory = catId;
+      const student = appData.students.find((s) => s.id === activeStudentId);
+      if (!student) return;
+      const stats = getStudentStats(student.id);
+      renderCategoryCards(stats);
+      renderActiveCategorySummary(stats);
+      renderExpenseTable();
+      safeIcons();
+    }
+
+    function renderCategoryCards(stats) {
+      const allCard = {
+        id: 'ALL',
+        label: 'All Accounts',
+        icon: 'layout-grid',
+        color: '#f4f4f5',
+        bg: 'rgba(255,255,255,0.08)',
+        border: 'rgba(255,255,255,0.2)',
+        total: stats.total,
+        count: stats.count,
+      };
+
+      const cards = [
+        allCard,
+        ...CATEGORIES.map((c) => ({
+          ...c,
+          total: stats.byCategory[c.id].total,
+          count: stats.byCategory[c.id].count,
+        })),
+      ];
+
+      setHTML('category-ledger-grid', cards.map((c) => {
+        const isActive = activeCategory === c.id;
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${escapeHtml(c.id)}')"
+            class="text-left rounded-2xl p-3.5 transition relative overflow-hidden border ${
+              isActive
+                ? 'bg-zinc-800/90 border-emerald-400/70 ring-1 ring-emerald-400/40 shadow-lg'
+                : 'glass-card border-white/10 hover:border-white/20'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background:${c.bg}; border: 1px solid ${c.border}; color:${c.color};">
+                <i data-lucide="${c.icon}" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">${c.count}</span>
+            </div>
+            <div class="text-xs font-semibold text-zinc-300 truncate">${escapeHtml(c.label)}</div>
+            <div class="font-display text-base font-extrabold text-white mt-0.5">${formatINR(c.total)}</div>
+          </button>
+        `;
+      }).join(''));
+    }
+
+    function renderActiveCategorySummary(stats) {
+      const isAll = activeCategory === 'ALL';
+      const cat = isAll
+        ? { label: 'All Expenses Combined', icon: 'wallet-cards', color: '#10b981', bg: 'rgba(16,185,129,0.15)', border: 'rgba(16,185,129,0.35)' }
+        : (CAT_MAP[activeCategory] || CAT_MAP['Others']);
+
+      const catTotal = isAll ? stats.total : stats.byCategory[activeCategory].total;
+      const catCount = isAll ? stats.count : stats.byCategory[activeCategory].count;
+      const pct = stats.total > 0 ? Math.round((catTotal / stats.total) * 100) : 0;
+
+      setHTML('active-category-summary', `
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Selected Ledger Account</span>
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:${cat.bg}; border:1px solid ${cat.border}; color:${cat.color};">
+              <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <h4 class="font-display text-xl font-extrabold text-white">${escapeHtml(cat.label)}</h4>
+          <div class="font-display text-3xl font-extrabold mt-2" style="color:${cat.color};">${formatINR(catTotal)}</div>
+          <p class="text-xs text-zinc-400 mt-1">${catCount} expense${catCount === 1 ? '' : 's'} logged in this account</p>
+        </div>
+
+        <div class="mt-6">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-zinc-400 font-medium">Share of total expenses</span>
+            <span class="text-white font-bold">${pct}%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-zinc-800 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${cat.color};"></div>
+          </div>
+          ${!isAll ? `
+            <button type="button" onclick="selectCategory('ALL')" class="no-print mt-4 w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 text-xs font-semibold transition">
+              Show All Accounts
+            </button>
+          ` : ''}
+        </div>
+      `);
+    }
+
+    function renderExpenseChart(stats) {
+      const canvas = document.getElementById('expense-chart');
+      const emptyEl = document.getElementById('chart-empty-state');
+      const legendEl = document.getElementById('chart-legend');
+
+      const items = CATEGORIES.map((c) => ({
+        ...c,
+        value: stats.byCategory[c.id].total,
+      })).filter((i) => i.value > 0);
+
+      if (expenseChartInstance) {
+        expenseChartInstance.destroy();
+        expenseChartInstance = null;
+      }
+
+      if (items.length === 0 || typeof Chart === 'undefined') {
+        canvas.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        legendEl.innerHTML = `<p class="text-xs text-zinc-500">Add an expense entry to see visual analytics.</p>`;
+        return;
+      }
+
+      canvas.classList.remove('hidden');
+      emptyEl.classList.add('hidden');
+
+      expenseChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: items.map((i) => i.label),
+          datasets: [{
+            data: items.map((i) => i.value),
+            backgroundColor: items.map((i) => i.color),
+            borderColor: '#111115',
+            borderWidth: 3,
+            hoverOffset: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#18181f',
+              titleColor: '#ffffff',
+              bodyColor: '#e4e4e7',
+              borderColor: 'rgba(255,255,255,0.12)',
+              borderWidth: 1,
+              callbacks: {
+                label: (ctx) => ` ${ctx.label}: ${formatINR(ctx.raw)}`,
+              },
+            },
+          },
+        },
+      });
+
+      const totalExp = items.reduce((s, i) => s + i.value, 0);
+      legendEl.innerHTML = items
+        .sort((a, b) => b.value - a.value)
+        .map((i) => {
+          const pct = Math.round((i.value / totalExp) * 100);
+          return `
+            <button type="button" onclick="selectCategory('${escapeHtml(i.id)}')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl hover:bg-white/5 transition text-left">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${i.color};"></span>
+                <span class="text-xs font-medium text-zinc-300 truncate">${escapeHtml(i.label)}</span>
+              </div>
+              <div class="text-xs font-bold text-white whitespace-nowrap">
+                ${formatINR(i.value)} <span class="text-zinc-500 font-normal">(${pct}%)</span>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function clearLedgerFilters(shouldRender = true) {
+      const s = document.getElementById('exp-search-input');
+      const f = document.getElementById('exp-date-from');
+      const t = document.getElementById('exp-date-to');
+      if (s) s.value = '';
+      if (f) f.value = '';
+      if (t) t.value = '';
+      if (shouldRender) renderExpenseTable();
+    }
+
+    function renderExpenseTable() {
+      if (!activeStudentId) return;
+
+      const isAdmin = currentSession && currentSession.role === 'admin';
+      const searchQ = (document.getElementById('exp-search-input').value || '').toLowerCase().trim();
+      const dateFrom = document.getElementById('exp-date-from').value;
+      const dateTo = document.getElementById('exp-date-to').value;
+
+      const filtered = appData.expenses
+        .filter((e) => e.studentId === activeStudentId)
+        .filter((e) => {
+          if (activeCategory !== 'ALL' && e.category !== activeCategory) return false;
+          if (searchQ && !e.note.toLowerCase().includes(searchQ) && !e.category.toLowerCase().includes(searchQ)) return false;
+          if (dateFrom && e.date < dateFrom) return false;
+          if (dateTo && e.date > dateTo) return false;
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+
+      setText('ledger-active-cat-badge', activeCategory === 'ALL' ? 'All Accounts' : activeCategory);
+      setText('ledger-row-count', `Showing ${filtered.length} expense${filtered.length === 1 ? '' : 's'}`);
+
+      const tbody = document.getElementById('expense-table-body');
+      const emptyEl = document.getElementById('exp-empty-state');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      tbody.innerHTML = filtered
+        .map((e) => {
+          const cat = CAT_MAP[e.category] || CAT_MAP['Others'];
+          return `
+            <tr class="hover:bg-white/[0.03] transition">
+              <td class="px-4 py-3.5 text-xs text-zinc-400 font-mono whitespace-nowrap">${escapeHtml(e.date)}</td>
+              <td class="px-4 py-3.5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full" style="background:${cat.bg}; border:1px solid ${cat.border}; color:${cat.color};">
+                  <i data-lucide="${cat.icon}" class="w-3 h-3"></i>
+                  ${escapeHtml(cat.label)}
+                </span>
+              </td>
+              <td class="px-4 py-3.5 text-xs sm:text-sm text-zinc-200 max-w-xs truncate">${escapeHtml(e.note)}</td>
+              <td class="px-4 py-3.5 text-right font-display font-bold whitespace-nowrap text-rose-400">
+                ${formatINR(e.amount)}
+              </td>
+              ${isAdmin ? `
+                <td class="no-print px-4 py-3.5 text-center whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1">
+                    <button type="button" onclick="openExpenseModal('${e.id}')" class="p-1.5 rounded-lg hover:bg-indigo-500/20 text-zinc-400 hover:text-indigo-300 transition" title="Edit Expense">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="deleteExpense('${e.id}')" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300 transition" title="Delete Expense">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </td>
+              ` : ''}
+            </tr>
+          `;
+        })
+        .join('');
+
+      safeIcons();
+    }
+
+    // =========================================================
+    // EXPENSE CRUD (ADMIN ONLY)
+    // =========================================================
+    function openExpenseModal(expId = null) {
+      const catSel = document.getElementById('ef-category');
+      catSel.innerHTML = CATEGORIES.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)}</option>`).join('');
+
+      if (expId) {
+        const exp = appData.expenses.find((x) => x.id === expId);
+        if (!exp) return;
+        setHTML('expense-modal-title', `<i data-lucide="pencil" class="w-5 h-5 text-indigo-400"></i> Edit Expense`);
+        document.getElementById('ef-id').value = exp.id;
+        document.getElementById('ef-amount').value = exp.amount;
+        document.getElementById('ef-date').value = exp.date;
+        document.getElementById('ef-note').value = exp.note;
+        catSel.value = CAT_MAP[exp.category] ? exp.category : 'Others';
+      } else {
+        setHTML('expense-modal-title', `<i data-lucide="plus-circle" class="w-5 h-5 text-emerald-400"></i> Add Expense`);
+        document.getElementById('expense-form').reset();
+        document.getElementById('ef-id').value = '';
+        document.getElementById('ef-date').value = new Date().toISOString().split('T')[0];
+        if (activeCategory !== 'ALL') catSel.value = activeCategory;
+      }
+      openModal('expense-modal');
+    }
+
+    document.getElementById('expense-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!activeStudentId) return;
+
+      const id = document.getElementById('ef-id').value;
+      const amount = parseFloat(document.getElementById('ef-amount').value);
+      const date = document.getElementById('ef-date').value;
+      const category = document.getElementById('ef-category').value;
+      const note = document.getElementById('ef-note').value.trim();
+
+      if (!amount || amount <= 0) {
+        showToast('Please enter a valid expense amount.', 'error');
+        return;
+      }
+
+      if (id) {
+        const idx = appData.expenses.findIndex((x) => x.id === id);
+        if (idx !== -1) {
+          appData.expenses[idx] = { ...appData.expenses[idx], amount, date, category, note };
+        }
+        showToast('Expense updated!', 'success');
+      } else {
+        appData.expenses.push({
+          id: 'exp_' + Date.now(),
+          studentId: activeStudentId,
+          amount, date, category, note,
+        });
+        showToast(`Expense of ${formatINR(amount)} added!`, 'success');
+      }
+
+      saveData();
+      closeModal('expense-modal');
+      renderStudentLedger();
+    });
+
+    async function deleteExpense(expId) {
+      const ok = await askConfirm(
+        'Delete this expense?',
+        'The student’s total expenses and category totals will automatically recalculate.',
+        'Delete'
+      );
+      if (!ok) return;
+
+      appData.expenses = appData.expenses.filter((x) => x.id !== expId);
+      saveData();
+      showToast('Expense removed.', 'info');
+      renderStudentLedger();
+    }
+
+    // =========================================================
+    // ADMIN SETTINGS & JSON BACKUP / RESTORE
+    // =========================================================
+    function openAdminSettingsModal() {
+      document.getElementById('as-username').value = appData.admin.username;
+      document.getElementById('as-password').value = appData.admin.password;
+      openModal('admin-settings-modal');
+    }
+
+    document.getElementById('admin-creds-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const u = document.getElementById('as-username').value.trim();
+      const p = document.getElementById('as-password').value;
+      if (!u || !p) return;
+      appData.admin.username = u;
+      appData.admin.password = p;
+      saveData();
+      closeModal('admin-settings-modal');
+      showToast('Admin credentials updated!', 'success');
+    });
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().split('T')[0];
+      a.href = url;
+      a.download = `campusvault-backup-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded!', 'success');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || !parsed.admin || !Array.isArray(parsed.students)) {
+            throw new Error('Invalid format');
+          }
+          if (!Array.isArray(parsed.expenses)) {
+            parsed.expenses = Array.isArray(parsed.transactions)
+              ? parsed.transactions.filter((t) => t && t.type !== 'deposit')
+              : [];
+          }
+          appData = parsed;
+          saveData();
+          closeModal('admin-settings-modal');
+          populateDeptFilter();
+          if (activeStudentId && appData.students.some((s) => s.id === activeStudentId)) {
+            renderStudentLedger();
+          } else {
+            showAdminDashboard();
+          }
+          showToast('Backup restored successfully!', 'success');
+        } catch (err) {
+          showToast('Invalid backup file. Please select a valid CampusVault JSON.', 'error');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    async function resetToDemoData() {
+      const ok = await askConfirm(
+        'Reset all data to demo?',
+        'This will erase any custom students or expenses you added and restore the sample demo data.',
+        'Reset Data'
+      );
+      if (!ok) return;
+      appData = getDefaultData();
+      saveData();
+      closeModal('admin-settings-modal');
+      showAdminDashboard();
+      showToast('App reset to demo data.', 'info');
+    }
+
+    // Initialize icons on load
+    window.addEventListener('DOMContentLoaded', safeIcons);
+  </script>
+</body>
+</html>
